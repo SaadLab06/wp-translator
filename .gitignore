@@ -1,0 +1,33 @@
+# Node
+node_modules/
+package-lock.json
+npm-debug.log*
+
+# Env / secrets
+.env
+.env.local
+*.pem
+
+# Build output
+dist/
+build/
+*.tsbuildinfo
+
+# Tauri / Rust
+src-tauri/target/
+src-tauri/gen/
+target/
+
+# Translation runtime artifacts
+wp-translator/logs/
+wp-translator/backups/
+
+# IDE
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# OMC/internal
+.omc/
+.claude/

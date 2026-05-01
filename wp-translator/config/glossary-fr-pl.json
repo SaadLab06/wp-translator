@@ -1,0 +1,16 @@
+{
+  "_comment": "FR -> PL term overrides. Case-insensitive match, word-boundary aware. Order matters: longer phrases first to avoid partial collisions.",
+  "_format": "{ \"fr\": \"pl\" }  — empty PL value means 'keep FR token unchanged' (e.g. brand names).",
+  "terms": {
+    "exosquelette": "egzoszkielet",
+    "exosquelettes": "egzoszkielety",
+    "Exosquelette": "Egzoszkielet",
+    "Exosquelettes": "Egzoszkielety",
+
+    "Wandercraft": "",
+    "Ottobock": "",
+    "Vigx": "",
+    "Japet": "",
+    "Atalante": ""
+  }
+}

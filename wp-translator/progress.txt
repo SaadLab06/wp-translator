@@ -1,0 +1,35 @@
+# wp-translator build progress
+
+## Phases complete
+- Phase 0: prerequisites confirmed by user (12/12)
+- Phase 1: scaffold (package.json, .env.example, .gitignore, README.md, config/glossary-fr-pl.json, folder tree)
+- Phase 2: helper plugin — single file, 1267 lines PHP, 16+ REST routes, register_activation_hook + dbDelta + mu-plugin generator
+- Phase 3A: core modules (config, wp-client, translator, logger, manifest, backup, index)
+- Phase 3B: walkers + per-content translators (elementor-walker, widget-map, post/wc/term + their runners)
+- Phase 3C: specialized translators (seo, cf7, slug, redirect-writer, glossary + their runners) + DeepL mock + 2 test files
+
+## Dispatch table
+All 9 runners wired in src/index.js. Both export shapes (`{run}` and bare `run`) normalized.
+
+## Tests passing
+- test/manifest.test.js — 8/8
+- test/translator.test.js — 15/15 (glossary, shortcodes, Gutenberg blocks)
+- test/gutenberg-preserve.test.js — 3/3 (paragraph, image with JSON attrs, nested groups)
+- test/slug-collision.test.js — 5/5 (Polish transliteration, disambiguate)
+- npm dependencies installed cleanly
+- `node src/index.js --help` works
+
+## What still needs human action (per Phase 0/Phase 6 plan)
+1. Operator: install helper-plugin/elementor-translator-api.php on the target site, activate.
+2. Operator: generate WP Application Password, fill .env.
+3. Operator: run `node src/index.js --inventory` to validate connectivity + see content counts + char estimate.
+4. Operator: run `--dry --scope=elementor --page-id=<one-id>` for first-page sanity check.
+5. Operator: progress through scopes: elementor, products, posts, terms, cf7, media, menus, seo.
+6. Operator: change WC permalink base to /produkt/ in WC Settings.
+7. Operator: run `--scope=redirects` to flush 301s into the DB table + auto-install mu-plugin.
+8. Operator: deactivate + delete elementor-translator-api.php (mu-plugin stays).
+9. Operator: install Polish .mo files (already done — site language is pl_PL).
+
+## Known limits
+- DeepL Free tier 1,000,000 chars/month — `--inventory` reports estimate. With ~67K chars/site average, 1M/month covers ~15 sites in a single month if pages are typical. Heavy product catalogs may push over the limit; the manifest enables monthly resumption.
+- Bail-out trigger: if first 2 sites take >8h each, evaluate WPML.

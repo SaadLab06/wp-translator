@@ -1,0 +1,27 @@
+{
+  "name": "wp-translator",
+  "version": "0.1.0",
+  "private": true,
+  "description": "One-shot CLI to bulk-translate WordPress/Elementor/WooCommerce sites French -> Polish via DeepL.",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=18"
+  },
+  "bin": {
+    "wp-translator": "src/index.js"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "dry": "node src/index.js --dry",
+    "inventory": "node src/index.js --inventory",
+    "test:mock": "node test/mock-deepl.js & node src/index.js --mock-deepl --dry",
+    "test:gutenberg": "node test/gutenberg-preserve.test.js",
+    "test:slug": "node test/slug-collision.test.js"
+  },
+  "dependencies": {
+    "@vitalets/google-translate-api": "^9.2.1",
+    "axios": "^1.7.7",
+    "dotenv": "^16.4.5",
+    "slugify": "^1.6.6"
+  }
+}
