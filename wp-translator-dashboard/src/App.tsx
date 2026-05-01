@@ -5,7 +5,8 @@ import { BackendHealth } from "@/components/panels/BackendHealth";
 import { ScopeRunner } from "@/components/panels/ScopeRunner";
 import { LogStream } from "@/components/panels/LogStream";
 import { StatsPanel } from "@/components/panels/StatsPanel";
-import { Languages } from "lucide-react";
+import { Languages, RefreshCw } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 const MAX_LOG_LINES = 2000;
 
@@ -17,10 +18,26 @@ export default function App() {
   const [activeScope, setActiveScope] = useState<string | null>(null);
 
   // Initial load
-  useEffect(() => {
-    tauri.readEnv().then(setConfig).catch(console.error);
-    tauri.readManifest().then(setStats).catch(console.error);
+  const loadAll = () => {
+    tauri.readEnv().then(setConfig).catch((err) => {
+      setLogs((prev) => [...prev, {
+        level: "error",
+        message: `[dashboard] read_env failed: ${String(err)}`,
+        timestamp: new Date().toLocaleTimeString(),
+      }]);
+    });
+    tauri.readManifest().then(setStats).catch((err) => {
+      setLogs((prev) => [...prev, {
+        level: "warn",
+        message: `[dashboard] read_manifest failed: ${String(err)}`,
+        timestamp: new Date().toLocaleTimeString(),
+      }]);
+    });
     tauri.isRunning().then(setRunning).catch(console.error);
+  };
+
+  useEffect(() => {
+    loadAll();
   }, []);
 
   // Subscribe to log stream
@@ -104,6 +121,10 @@ export default function App() {
           <div className="text-xs text-muted-foreground">Bulk WordPress translation dashboard</div>
         </div>
         <div className="flex items-center gap-3 text-xs text-muted-foreground">
+          <Button variant="ghost" size="sm" onClick={loadAll} className="gap-1.5 h-7">
+            <RefreshCw className="size-3" />
+            Reload
+          </Button>
           <span className="font-mono">v0.1.0</span>
         </div>
       </header>

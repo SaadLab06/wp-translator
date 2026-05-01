@@ -41,13 +41,41 @@ pub struct LogEvent {
 }
 
 fn cli_root() -> PathBuf {
-    // wp-translator CLI lives next to the dashboard directory
-    let mut p = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
-    if p.ends_with("src-tauri") {
-        p.pop();
+    // 1) Explicit override via env var
+    if let Ok(custom) = std::env::var("WP_TRANSLATOR_PATH") {
+        let p = PathBuf::from(custom);
+        if p.join("src").join("index.js").exists() {
+            return p;
+        }
     }
-    p.pop();
-    p.join("wp-translator")
+
+    // 2) Walk up from the executable, searching every parent for a
+    //    sibling/child directory named "wp-translator" with src/index.js.
+    let exe_dir = std::env::current_exe()
+        .ok()
+        .and_then(|p| p.parent().map(|x| x.to_path_buf()));
+    let cwd = std::env::current_dir().ok();
+
+    for start in [exe_dir, cwd].into_iter().flatten() {
+        let mut cur: Option<&std::path::Path> = Some(&start);
+        while let Some(dir) = cur {
+            // sibling directory pattern (e.g. .../wp-translator-dashboard sibling of .../wp-translator)
+            let candidate = dir.join("wp-translator");
+            if candidate.join("src").join("index.js").exists() {
+                return candidate;
+            }
+            // direct hit (in case current dir IS the project root containing both)
+            if dir.join("src").join("index.js").exists()
+                && dir.file_name().map(|n| n == "wp-translator").unwrap_or(false)
+            {
+                return dir.to_path_buf();
+            }
+            cur = dir.parent();
+        }
+    }
+
+    // 3) Last resort — return a path that won't exist; calls will fail with a clear message.
+    PathBuf::from("wp-translator")
 }
 
 #[tauri::command]
@@ -144,14 +172,20 @@ async fn run_scope(
     force: bool,
 ) -> Result<(), String> {
     {
-        let mut running = state.running.lock().await;
+        let running = state.running.lock().await;
         if *running {
             return Err("A translation run is already in progress".into());
         }
-        *running = true;
     }
 
     let root = cli_root();
+    if !root.join("src").join("index.js").exists() {
+        return Err(format!(
+            "wp-translator CLI not found. Looked at: {}. Set WP_TRANSLATOR_PATH env var to override.",
+            root.display()
+        ));
+    }
+
     let mut args = vec![
         "src/index.js".to_string(),
         format!("--scope={}", scope),
@@ -175,13 +209,31 @@ async fn run_scope(
         cmd.creation_flags(0x08000000); // CREATE_NO_WINDOW
     }
 
-    let mut child = cmd
-        .spawn()
-        .map_err(|e| format!("Failed to spawn node: {}", e))?;
+    let mut child = cmd.spawn().map_err(|e| {
+        format!(
+            "Failed to spawn node (cwd={}): {}. Is Node.js installed and on PATH?",
+            root.display(),
+            e
+        )
+    })?;
 
+    // Spawn succeeded — now mark running.
+    *state.running.lock().await = true;
     if let Some(id) = child.id() {
         *state.child_id.lock().await = Some(id);
     }
+    let _ = app.emit(
+        "log",
+        LogEvent {
+            level: "info".into(),
+            message: format!("[dashboard] starting: node src/index.js --scope={}{}{} (cwd={})",
+                scope,
+                if dry { " --dry" } else { "" },
+                if force { " --force" } else { "" },
+                root.display()),
+            timestamp: chrono_now(),
+        },
+    );
 
     let stdout = child.stdout.take().ok_or("no stdout")?;
     let stderr = child.stderr.take().ok_or("no stderr")?;

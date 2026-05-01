@@ -190,6 +190,15 @@ class Elementor_Translator_API {
             ],
         ] );
 
+        // --- WooCommerce products list (IDs only) ----------------------------
+        register_rest_route( $ns, '/woocommerce/products', [
+            [
+                'methods'             => 'GET',
+                'callback'            => [ $this, 'wc_products_list' ],
+                'permission_callback' => [ $this, 'cap_edit_post_generic' ],
+            ],
+        ] );
+
         // --- WooCommerce products --------------------------------------------
         register_rest_route( $ns, '/woocommerce/product/(?P<id>\d+)', [
             [
@@ -756,6 +765,27 @@ class Elementor_Translator_API {
     // -------------------------------------------------------------------------
     // WooCommerce product handlers
     // -------------------------------------------------------------------------
+
+    public function wc_products_list( WP_REST_Request $request ): WP_REST_Response {
+        $posts = get_posts( [
+            'post_type'      => 'product',
+            'posts_per_page' => -1,
+            'post_status'    => [ 'publish', 'draft', 'pending', 'private' ],
+            'orderby'        => 'ID',
+            'order'          => 'ASC',
+        ] );
+
+        $result = array_map( static function ( WP_Post $p ) {
+            return [
+                'id'    => $p->ID,
+                'title' => get_the_title( $p ),
+                'slug'  => $p->post_name,
+                'type'  => 'product',
+            ];
+        }, $posts );
+
+        return rest_ensure_response( $result );
+    }
 
     public function wc_product_get( WP_REST_Request $request ): WP_REST_Response|WP_Error {
         $id   = (int) $request->get_param( 'id' );

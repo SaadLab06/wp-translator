@@ -199,6 +199,13 @@ function buildWpClient(config) {
 
     // ---- Paginated WP core post list ----
     async fetchPostsByType(postType) {
+      // WooCommerce products aren't exposed via /wp/v2/products by default.
+      // Use the helper plugin's list endpoint which queries via get_posts().
+      if (postType === 'product') {
+        const items = await request(translatorAxios, 'GET', '/woocommerce/products');
+        return Array.isArray(items) ? items : [];
+      }
+
       const restBase = REST_BASE_MAP[postType] || postType;
       const results = [];
       let page = 1;
